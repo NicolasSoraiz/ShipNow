@@ -8,34 +8,70 @@
  *       properties:
  *         _id:
  *           type: string
- *           description: Identificador generado por MongoDB.
  *           example: 671a8b2c3d4e5f60718293a4
  *         name:
  *           type: string
- *           description: Nombre del usuario.
  *           example: Juan Pérez
  *         email:
  *           type: string
  *           format: email
- *           description: Correo electrónico único, guardado en minúsculas.
  *           example: juan@example.com
  *         role:
  *           type: string
- *           description: Rol asignado al usuario.
  *           example: USER
  *         createdAt:
  *           type: string
  *           format: date-time
- *           description: Fecha de creación.
  *         updatedAt:
  *           type: string
  *           format: date-time
- *           description: Fecha de última actualización.
  *       required:
  *         - _id
  *         - name
  *         - email
  *         - role
+ *
+ *     Product:
+ *       type: object
+ *       description: Producto disponible en el catálogo de ShipNow.
+ *       properties:
+ *         _id:
+ *           type: string
+ *           example: 671a8b2c3d4e5f60718293a4
+ *         name:
+ *           type: string
+ *           example: Paquete estándar
+ *         description:
+ *           type: string
+ *           example: Envío de paquete mediano
+ *         price:
+ *           type: number
+ *           minimum: 0
+ *           example: 1500
+ *         stock:
+ *           type: number
+ *           minimum: 0
+ *           example: 20
+ *         status:
+ *           type: string
+ *           enum:
+ *             - AVAILABLE
+ *             - OUT_OF_STOCK
+ *           default: AVAILABLE
+ *           example: AVAILABLE
+ *         createdAt:
+ *           type: string
+ *           format: date-time
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ *       required:
+ *         - _id
+ *         - name
+ *         - description
+ *         - price
+ *         - stock
+ *         - status
  *
  *     OrderItem:
  *       type: object
@@ -48,7 +84,6 @@
  *         quantity:
  *           type: integer
  *           minimum: 1
- *           description: Cantidad de unidades del producto.
  *           example: 2
  *       required:
  *         - product
@@ -60,38 +95,30 @@
  *       properties:
  *         _id:
  *           type: string
- *           description: Identificador del pedido.
  *           example: 671a8b2c3d4e5f60718293a4
  *         user:
  *           type: string
- *           description: Identificador del usuario que realizó el pedido.
  *           example: 671a8b2c3d4e5f60718293a4
  *         items:
  *           type: array
- *           description: Productos incluidos en el pedido.
  *           items:
  *             $ref: '#/components/schemas/OrderItem'
  *         status:
  *           type: string
- *           description: Estado actual del pedido.
  *           example: PENDING
  *         priority:
  *           type: string
- *           description: Prioridad del pedido.
  *           example: MEDIUM
  *         total:
  *           type: number
  *           minimum: 0
- *           description: Importe total del pedido.
  *           example: 3000
  *         createdAt:
  *           type: string
  *           format: date-time
- *           description: Fecha de creación.
  *         updatedAt:
  *           type: string
  *           format: date-time
- *           description: Fecha de última actualización.
  *       required:
  *         - _id
  *         - user
@@ -100,40 +127,78 @@
  *         - priority
  *         - total
  *
+ *     DeliveryReceipt:
+ *       type: object
+ *       description: Comprobante adjunto a una entrega.
+ *       properties:
+ *         _id:
+ *           type: string
+ *           example: 671a8b2c3d4e5f60718293a4
+ *         originalName:
+ *           type: string
+ *           example: comprobante.pdf
+ *         filename:
+ *           type: string
+ *           example: 550e8400-e29b-41d4-a716-446655440000.pdf
+ *         path:
+ *           type: string
+ *           example: uploads/receipts/comprobante.pdf
+ *         mimetype:
+ *           type: string
+ *           example: application/pdf
+ *         size:
+ *           type: number
+ *           example: 204800
+ *         uploadedAt:
+ *           type: string
+ *           format: date-time
+ *       required:
+ *         - originalName
+ *         - filename
+ *         - path
+ *         - mimetype
+ *         - size
+ *
  *     Delivery:
  *       type: object
  *       description: Entrega asociada a un pedido y a un conductor.
  *       properties:
  *         _id:
  *           type: string
- *           description: Identificador de la entrega.
  *           example: 671a8b2c3d4e5f60718293a4
  *         order:
- *           type: string
- *           description: Identificador del pedido asociado.
- *           example: 671a8b2c3d4e5f60718293a4
+ *           oneOf:
+ *             - type: string
+ *               description: Identificador del pedido.
+ *             - $ref: '#/components/schemas/Order'
  *         driver:
- *           type: string
- *           description: Identificador del usuario asignado como conductor.
- *           example: 671a8b2c3d4e5f60718293a4
+ *           oneOf:
+ *             - type: string
+ *               description: Identificador del conductor.
+ *             - $ref: '#/components/schemas/User'
  *         status:
  *           type: string
- *           description: Estado actual de la entrega.
- *           example: PENDING
+ *           enum:
+ *             - PENDING
+ *             - ASSIGNED
+ *             - IN_TRANSIT
+ *             - DELIVERED
+ *           example: ASSIGNED
  *         deliveredAt:
  *           type: string
  *           format: date-time
  *           nullable: true
- *           description: Fecha y hora de entrega; es null mientras no se haya entregado.
  *           example: null
+ *         receipts:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/DeliveryReceipt'
  *         createdAt:
  *           type: string
  *           format: date-time
- *           description: Fecha de creación del registro.
  *         updatedAt:
  *           type: string
  *           format: date-time
- *           description: Fecha de última actualización.
  *       required:
  *         - _id
  *         - order

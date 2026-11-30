@@ -39,7 +39,7 @@ class UserRepository {
                 }
             },
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );

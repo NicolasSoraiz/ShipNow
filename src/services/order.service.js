@@ -8,7 +8,6 @@ const logger = require("../config/logger");
 const fs = require("fs/promises");
 
 class OrderService {
-
     async getAll(page = 1, limit = 10) {
         return orderRepository.getAll(page, limit);
     }
@@ -17,10 +16,12 @@ class OrderService {
         const order = await orderRepository.getById(id);
 
         if (!order) {
+            const error = ERROR_DICTIONARY.ORDER_NOT_FOUND;
+
             throw new CustomError(
-                "Pedido no encontrado",
+                error.message,
                 "ORDER_NOT_FOUND",
-                404
+                error.statusCode
             );
         }
 
@@ -31,63 +32,139 @@ class OrderService {
         const user = await userRepository.getById(data.user);
 
         if (!user) {
+            const error = ERROR_DICTIONARY.USER_NOT_FOUND;
+
             throw new CustomError(
-                "Usuario no encontrado",
+                error.message,
                 "USER_NOT_FOUND",
-                404
+                error.statusCode
             );
         }
 
         if (!Array.isArray(data.items) || data.items.length === 0) {
+            const error = ERROR_DICTIONARY.INVALID_ORDER_ITEMS;
+
             throw new CustomError(
-                "El pedido debe contener al menos un producto",
+                error.message,
                 "INVALID_ORDER_ITEMS",
-                400
+                error.statusCode
             );
         }
 
         let total = 0;
 
+        const productQuantities = new Map();
+
         for (const item of data.items) {
             if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+                const error = ERROR_DICTIONARY.INVALID_ORDER_QUANTITY;
+
                 throw new CustomError(
-                    "La cantidad debe ser un número entero mayor que 0",
+                    error.message,
                     "INVALID_ORDER_QUANTITY",
-                    400
+                    error.statusCode
                 );
             }
 
-            const product = await productRepository.getById(item.product);
+            const productId = item.product.toString();
+
+            const currentQuantity = productQuantities.get(productId) || 0;
+
+            productQuantities.set(
+                productId,
+                currentQuantity + item.quantity
+            );
+        }
+
+        for (const [productId, quantity] of productQuantities) {
+            const product = await productRepository.getById(productId);
 
             if (!product) {
+                const error = ERROR_DICTIONARY.PRODUCT_NOT_FOUND;
+
                 throw new CustomError(
-                    "Producto no encontrado",
+                    error.message,
                     "PRODUCT_NOT_FOUND",
-                    404
+                    error.statusCode
                 );
             }
 
-            if (product.stock < item.quantity) {
+            if (product.stock < quantity) {
+                const error = ERROR_DICTIONARY.INSUFFICIENT_STOCK;
+
                 throw new CustomError(
-                    "Stock insuficiente para el producto solicitado",
+                    error.message,
                     "INSUFFICIENT_STOCK",
-                    400
+                    error.statusCode
                 );
             }
 
-            total += product.price * item.quantity;
+            total += product.price * quantity;
+        }
+
+        const priority = data.priority || ORDER_PRIORITY.MEDIUM;
+
+        if (!Object.values(ORDER_PRIORITY).includes(priority)) {
+            const error = ERROR_DICTIONARY.INVALID_ORDER_PRIORITY;
+
+            throw new CustomError(
+                error.message,
+                "INVALID_ORDER_PRIORITY",
+                error.statusCode
+            );
         }
 
         const orderData = {
             ...data,
             total,
             status: ORDER_STATUS.PENDING,
-            priority: data.priority || ORDER_PRIORITY.MEDIUM
+            priority
         };
 
         return orderRepository.create(orderData);
     }
 
+    async updateStatus(orderId, newStatus) {
+        const order = await this.getById(orderId);
+
+        if (!Object.values(ORDER_STATUS).includes(newStatus)) {
+            const error = ERROR_DICTIONARY.INVALID_ORDER_STATUS;
+
+            throw new CustomError(
+                error.message,
+                "INVALID_ORDER_STATUS",
+                error.statusCode
+            );
+        }
+
+        const allowedTransitions = {
+            [ORDER_STATUS.PENDING]: [
+                ORDER_STATUS.CONFIRMED,
+                ORDER_STATUS.CANCELLED
+            ],
+            [ORDER_STATUS.CONFIRMED]: [
+                ORDER_STATUS.IN_TRANSIT,
+                ORDER_STATUS.CANCELLED
+            ],
+            [ORDER_STATUS.IN_TRANSIT]: [
+                ORDER_STATUS.DELIVERED
+            ]
+        };
+
+        const allowedStatuses = allowedTransitions[order.status] || [];
+
+        if (!allowedStatuses.includes(newStatus)) {
+            const error = ERROR_DICTIONARY.INVALID_ORDER_STATUS_TRANSITION;
+
+            throw new CustomError(
+                error.message,
+                "INVALID_ORDER_STATUS_TRANSITION",
+                error.statusCode
+            );
+        }
+
+        return orderRepository.updateStatus(orderId, newStatus);
+    }
 
     async addReceipt(orderId, file) {
         try {

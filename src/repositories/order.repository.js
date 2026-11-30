@@ -33,11 +33,25 @@ class OrderRepository {
         return Order.create(data);
     }
 
+
+    async updateStatus(orderId, status) {
+        return Order.findByIdAndUpdate(
+            orderId,
+            { status },
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        )
+            .populate("user", "name email")
+            .populate("items.product", "name price");
+    }
+
     async addReceipt(orderId, receiptData) {
         return Order.findByIdAndUpdate(
             orderId,
             { $push: { receipts: receiptData } },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         )
             .populate("user", "name email")
             .populate("items.product", "name price");

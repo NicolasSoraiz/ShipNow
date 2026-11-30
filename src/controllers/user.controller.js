@@ -3,12 +3,12 @@ const userService = require("../services/user.service");
 class UserController {
     async getAll(req, res, next) {
         try {
-            const page = Math.max(1, parseInt(req.query.page) || 1);
-            const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
+            const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+            const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
 
             const result = await userService.getAll(page, limit);
 
-            res.status(200).json({
+            return res.status(200).json({
                 status: "success",
                 results: result.users.length,
                 pagination: {
@@ -20,7 +20,7 @@ class UserController {
                 data: result.users
             });
         } catch (error) {
-            next(error);
+            return next(error);
         }
     }
 

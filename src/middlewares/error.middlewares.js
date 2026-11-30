@@ -5,6 +5,24 @@ const logger = require("../config/logger");
 const errorMiddleware = (error, req, res, next) => {
     const requestInfo = `${req.method} ${req.originalUrl}`;
 
+    if (res.headersSent) {
+        return next(error);
+    }
+
+    if (error.type === "entity.too.large") {
+        const payloadError = ERROR_DICTIONARY.PAYLOAD_TOO_LARGE;
+
+        logger.warning(
+            `[${requestInfo}] PAYLOAD_TOO_LARGE: ${payloadError.message}`
+        );
+
+        return res.status(payloadError.statusCode).json({
+            status: "error",
+            code: "PAYLOAD_TOO_LARGE",
+            message: payloadError.message
+        });
+    }
+
     if (error.name === "MulterError") {
         let errorCode = "FILE_UPLOAD_ERROR";
 
@@ -29,6 +47,20 @@ const errorMiddleware = (error, req, res, next) => {
             status: "error",
             code: errorCode,
             message: uploadError.message
+        });
+    }
+
+    if (error.type === "entity.parse.failed") {
+        const invalidDataError = ERROR_DICTIONARY.INVALID_DATA;
+
+        logger.warning(
+            `[${requestInfo}] INVALID_DATA: JSON mal formado`
+        );
+
+        return res.status(invalidDataError.statusCode).json({
+            status: "error",
+            code: "INVALID_DATA",
+            message: invalidDataError.message
         });
     }
 
@@ -65,18 +97,6 @@ const errorMiddleware = (error, req, res, next) => {
             status: "error",
             code: error.code,
             message: error.message
-        });
-    }
-
-    if (error.type === "entity.too.large") {
-        logger.warning(
-            `[${requestInfo}] PAYLOAD_TOO_LARGE: El cuerpo de la solicitud supera el tamaño permitido`
-        );
-
-        return res.status(413).json({
-            status: "error",
-            code: "PAYLOAD_TOO_LARGE",
-            message: "El cuerpo de la solicitud supera el tamaño máximo permitido"
         });
     }
 

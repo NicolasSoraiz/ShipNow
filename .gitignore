@@ -10,3 +10,7 @@ logs/
 
 # Archivos cargados por los usuarios
 uploads/
+
+# Cobertura de tests
+coverage/
+.nyc_output/

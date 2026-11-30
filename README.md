@@ -2,9 +2,9 @@
 
 API desarrollada con Node.js, Express y MongoDB para la gestión de usuarios, productos, pedidos y entregas.
 
-El proyecto incorpora generacion de datos simulados, carga de datos de prueba, manejo centralizado de errores, un sistema de logging con Winston, documentación interactiva mediante Swagger y pruebas funcionales y carga de archivos mediante Multer.
+El proyecto implementa una arquitectura por capas, generación de datos simulados, carga de datos de prueba, manejo centralizado de errores, logging con Winston, documentación de API mediante Swagger, carga de archivos con Multer y pruebas funcionales con Mocha, Chai y Supertest.
 
-La aplicación utiliza una arquitectura por capas para separar las responsabilidades y facilitar el mantenimiento y la escalabilidad del código.
+También incorpora Docker y Docker Compose para facilitar la construcción y ejecución de la aplicación en un entorno de producción.
 
 ## Tecnologías
 
@@ -23,10 +23,11 @@ La aplicación utiliza una arquitectura por capas para separar las responsabilid
 * Supertest
 * Cross-env
 * Docker
+* Docker Compose
 
 ## Arquitectura
 
-El proyecto utiliza una arquitectura de tres capas:
+El proyecto utiliza una arquitectura de tres capas separando las responsabilidades de cada módulo:
 
 ```text
 Controller → Service → Repository → Database
@@ -34,17 +35,17 @@ Controller → Service → Repository → Database
 
 ### Controller
 
-Es el punto de entrada de las peticiones HTTP.
+Es el punto de entrada de las solicitudes HTTP.
 
 Sus responsabilidades son:
 
 * Recibir las solicitudes.
 * Obtener los parámetros y datos de la petición.
-* Llamar al Service correspondiente.
+* Invocar el Service correspondiente.
 * Devolver la respuesta HTTP.
 * Enviar los errores al middleware global mediante next(error).
 
-Los controllers no realizan consultas directamente a MongoDB.
+Los controllers no realizan consultas directamente a MongoDB ni contienen lógica de acceso a datos.
 
 ### Service
 
@@ -53,6 +54,7 @@ Contiene la lógica de negocio de la aplicación.
 Sus responsabilidades incluyen:
 
 * Aplicar las reglas de negocio.
+* Validar las operaciones solicitadas.
 * Definir valores por defecto.
 * Procesar los datos antes de enviarlos al Repository.
 * Gestionar errores especificos del dominio.
@@ -80,9 +82,7 @@ Product.findById(...)
 Product.create(...)
 ```
 
-Los repositories también permiten insertar los datos generados por el sistema de mocking.
-
-De esta forma, el Service no necesita conocer cómo se realizan las consultas a MongoDB.
+Los repositories encapsulan las consultas a MongoDB y permiten que los Services no necesiten conocer los detalles de persistencia.
 
 ## Estructura del proyecto
 
@@ -90,82 +90,89 @@ De esta forma, el Service no necesita conocer cómo se realizan las consultas a 
 ├── src/
 │   ├── app.js
 │   ├── server.js
-|   ├── config/
-|       ├── database.js
-│       ├── env.config.js
-|       ├── logger.js
-│       ├── upload.config.js
-|       ├── swagger.js
-|       └── swagger/
-|           └── schemas.js
-|   ├── constants/
-│       └── index.js
-|   ├── controllers/
-│       ├── product.controller.js
-│       |── user.controller.js
-|       |── mock.controller.js
-|       ├── logger.controller.js
-│       └── order.controller.js
-|   ├── errors/
-|       ├── custom.error.js
-|       └── error.dictionary.js
-|   ├── middlewares/
-│       └── error.middlewares.js
-|   ├── mock/
-│       ├── delivery.mock.js
-│       |── driver.mock.js
-|       |── order.mock.js
-|       └── user.mock.js
-|   ├── models/
-│       ├── product.js
-│       |── user.js
-|       |── Order.js
-|       └── Delivery.js
-|   ├── repositories/
-│       ├── product.repository.js
-│       |── user.repository.js
-|       ├── mock.repository.js
-│       └── order.repository.js
-|   ├── routes/
-│        ├── product.routes.js
-│        |── user.routes.js
-|        |── mock.routes.js
-|        ├── logger.routes.js
-│        └── order.routes.js
-|   ├── services/
+│   ├── config/
+│   │   ├── database.js
+│   │   ├── env.config.js
+│   │   ├── logger.js
+│   │   ├── upload.config.js
+│   │   ├── swagger.js
+│   │   └── swagger/
+│   │       └── schemas.js
+│   ├── constants/
+│   │   └── index.js
+│   ├── controllers/
+│   │   ├── delivery.controller.js
+│   │   ├── logger.controller.js
+│   │   ├── mock.controller.js
+│   │   ├── order.controller.js
+│   │   ├── product.controller.js
+│   │   └── user.controller.js
+│   ├── errors/
+│   │   ├── custom.error.js
+│   │   └── error.dictionary.js
+│   ├── middlewares/
+│   │   └── error.middlewares.js
+│   ├── mock/
+│   │   ├── delivery.mock.js
+│   │   ├── driver.mock.js
+│   │   ├── order.mock.js
+│   │   └── user.mock.js
+│   ├── models/
+│   │   ├── Delivery.js
+│   │   ├── Order.js
+│   │   ├── product.js
+│   │   └── user.js
+│   ├── repositories/
+│   │   ├── delivery.repository.js
+│   │   ├── mock.repository.js
+│   │   ├── order.repository.js
+│   │   ├── product.repository.js
+│   │   └── user.repository.js
+│   ├── routes/
+│   │   ├── delivery.routes.js
+│   │   ├── logger.routes.js
+│   │   ├── mock.routes.js
+│   │   ├── order.routes.js
+│   │   ├── product.routes.js
+│   │   └── user.routes.js
+│   └── services/
+│       ├── delivery.service.js
+│       ├── mock.service.js
+│       ├── order.service.js
 │       ├── product.service.js
-│       |── user.service.js
-|       ├── mock.service.js
-│       └── order.service.js
+│       └── user.service.js
 ├── tests/
 │   ├── setup.js
-│   ├── users/
+│   ├── deliveries/
+│   │   └── deliveries.test.js
+│   ├── mocks/
+│   │   └── mocks.test.js
+│   ├── orders/
+│   │   └── orders.test.js
+│   ├── products/
+│   │   └── products.test.js
+│   ├── system/
+│   │   └── system.test.js
+│   └── users/
 │       ├── users.test.js
 │       ├── document-test.png
 │       ├── invalid-document.txt
-│       ├── large-document.png
-│   ├── products/
-│       └── products.test.js
-│   ├── orders/
-│       └── orders.test.js
-│   ├── mocks/
-│       └── mocks.test.js
-│   └── system/
-│       └── system.test.js
+│       └── large-document.png
 ├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── Dockerfile
+├── docker-compose.yml
 ├── package.json
 ├── package-lock.json
 └── README.md
 ```
 
-La carpeta uploads/ almacena los archivos cargados por los usuarios. Se generan automáticamente las subcarpetas necesarias para documentos y comprobantes.
+La carpeta uploads/ almacena los archivos cargados por los usuarios, pedidos y entregas. Se organiza en las subcarpetas users/ y receipts/.
 
 La carpeta logs/ almacena los registros generados por Winston.
 
-Las carpetas uploads/ y logs/, junto con node_modules/ y los archivos de entorno, están excluidas del repositorio mediante .gitignore.
+Las carpetas uploads/, logs/, node_modules/ y los archivos de entorno están excluidos del repositorio mediante .gitignore.
 
 ## Instalación
 
@@ -246,7 +253,7 @@ La aplicación requiere que MongoDB esté funcionando y que la variable MONGODB_
 
 ## Health Check
 
-ShipNow incorpora un endpoint para comprobar que la aplicación se encuentra respondiendo correctamente.
+ShipNow incorpora un endpoint para comprobar el estado de la aplicación y su conexión con MongoDB.
 
 Endpoint:
 
@@ -256,25 +263,23 @@ URL local:
 
 http://localhost:3000/health
 
-La respuesta incluye:
+Este endpoint verifica que la aplicación Express responde correctamente y comprueba el estado de conexión con MongoDB.
 
-- Estado de la aplicación.
-- Mensaje de funcionamiento.
-- Entorno de ejecución.
-- Tiempo de actividad del proceso.
-- Fecha y hora de la respuesta.
+- Si la base de datos está conectada, devuelve HTTP 200.
+- Si la conexión no está disponible, devuelve HTTP 503.
+
+La respuesta incluye el estado de la aplicación, el entorno de ejecución, la conexión con MongoDB, el tiempo de actividad y la fecha y hora de la respuesta.
 
 Ejemplo:
 
 {
         "status": "success",
         "message": "ShipNow API funcionando correctamente",
-        "environment": "development",
+        "environment": "production",
+        "database": "connected",
         "uptime": 120.5,
-        "timestamp": "2026-11-17T14:28:08.525Z"
+        "timestamp": "2026-11-30T14:33:08.073Z"
 }
-
-Este endpoint verifica que la aplicación Express responde correctamente. No realiza una comprobación independiente de la disponibilidad de MongoDB.
 
 ## Documentación de la API con Swagger
 
@@ -282,9 +287,11 @@ ShipNow utiliza Swagger para documentar y explorar los endpoints de su API REST.
 
 ### Acceso a Swagger UI
 
-Con el servidor iniciado en un entorno distinto de producción, abrir:
+Con el servidor iniciado, abrir:
 
 http://localhost:3000/api/docs
+
+Swagger está disponible tanto en desarrollo como en producción.
 
 Desde esta interfaz se pueden consultar los endpoints documentados, sus parámetros, los cuerpos de las solicitudes y las respuestas previstas.
 
@@ -294,28 +301,35 @@ La configuración de Swagger se encuentra separada de las rutas de la aplicació
 
 - `src/config/swagger.js`: configuración general de OpenAPI, información de la API, servidor y etiquetas.
 - `src/config/swagger/schemas.js`: schemas reutilizables para las respuestas y los modelos documentados.
-- `src/routes/`: rutas y anotaciones Swagger correspondientes a las operaciones de la API.
+- `src/routes/`: rutas y anotaciones Swagger correspondientes a las operaciones documentadas.
+- `src/app`: documentación del endpoint de Health Check.
 
 ### Módulos documentados
 
-- **Users:** consulta, búsqueda por ID y creación de usuarios.
+- **Health:** verificación del estado de la API y conexión con MongoDB.
+- **Users:** consulta, búsqueda por ID, creación de usuarios y carga de documentación.
 - **Products:** consulta, búsqueda por ID y creación de productos.
-- **Orders:** consulta, búsqueda por ID y creación de pedidos.
+- **Orders:** consulta, búsqueda por ID, creación de pedidos y carga de comprobantes.
+- **Deliveries:** consulta, búsqueda por ID, creación de entregas, actualización de estados y carga de comprobantes.
 - **Mocks:** generación de usuarios, conductores, pedidos y entregas simulados, y carga de datos de prueba.
 - **Logger:** endpoint de prueba para verificar los niveles de logging.
 
 ### Schemas reutilizables
 
-La documentación incluye los siguientes schemas:
+La documentación incluye schemas para:
 
 - `User`: estructura del usuario.
+- `Product`: estructura del producto.
 - `OrderItem`: producto y cantidad dentro de un pedido.
 - `Order`: estructura del pedido.
 - `Delivery`: estructura de la entrega.
+- `DeliveryReceipt`: información de los comprobantes.
 - `ErrorResponse`: formato uniforme de errores.
 - `SuccessResponse`: formato genérico de respuesta exitosa.
 
 ## Endpoints
+
+Las siguientes rutas corresponden a las operaciones principales de la API.
 
 ### Products
 
@@ -337,7 +351,7 @@ Crear un producto:
 POST /api/products
 ```
 
-Ejemplo:
+Ejemplo de solicitud:
 
 ```json
 {
@@ -368,7 +382,7 @@ Crear un usuario:
 POST /api/users
 ```
 
-Ejemplo:
+Ejemplo de solicitud:
 
 ```json
 {
@@ -397,19 +411,59 @@ Crear un pedido:
 POST /api/orders
 ```
 
-Ejemplo:
+Ejemplo de solicitud:
 
 {
-  "user": "ID_DEL_USUARIO",
-  "items": [
-    {
-      "product": "ID_DEL_PRODUCTO",
-      "quantity": 2
-    }
-  ]
+        "user": "ID_DEL_USUARIO",
+        "items": [
+           {
+                "product": "ID_DEL_PRODUCTO",
+                "quantity": 2
+            }
+        ],
+        "priority": "MEDIUM"
 }
 
-Los pedidos contienen información del usuario asociado, productos, cantidades, estado, prioridad y total.
+Los pedidos contienen información del usuario asociado, productos, cantidades, estado, prioridad, total y comprobantes.
+
+## Deliveries
+
+Obtener todas las entregas:
+
+```http
+GET /api/deliveries
+```
+
+Obtener una entrega por ID:
+
+```http
+GET /api/deliveries/:id
+```
+
+Crear una entrega:
+
+```http
+POST /api/deliveries
+```
+
+Actualizar el estado de una entrega:
+
+```http
+PATCH /api/deliveries/:id/status
+```
+
+Cargar un comprobante de entrega:
+
+```http
+POST /api/deliveries/:id/receipts
+```
+
+La creación de una entrega permite asociar un pedido con un conductor.
+
+Los cambios de estado respetan las transiciones permitidas por las reglas de negocio.
+
+Los comprobantes se cargan mediante multipart/form-data.
+
 
 # Paginacion
 
@@ -428,7 +482,7 @@ El límite máximo permitido es de 100 registros por página.
 Ejemplo:
 
 GET /api/users?page=1&limit=10
-
+GET /api/products?page=1&limit=10
 GET /api/orders?page=2&limit=5
 
 La respuesta incluye información sobre los resultados y la paginación:
@@ -489,7 +543,7 @@ Tipos de documento admitidos:
 
 Los archivos se almacenan en: uploads/users/
 
-La información del documento se guarda asociada al usuario en MongoDB, incluyendo metadata como:
+La información del documento se guarda asociada al usuario en MongoDB, incluyendo:
 
 - Nombre original.
 - Nombre generado.
@@ -516,6 +570,23 @@ Los archivos se almacenan en: uploads/receipts/
 
 La metadata del comprobante queda asociada al pedido correspondiente en MongoDB.
 
+## Comprobantes de entregas
+
+Endpoint:
+
+```http
+POST /api/deliveries/:id/receipts
+```
+
+Permite asociar un comprobante a una entrega existente.
+
+La solicitud debe enviarse utilizando multipart/form-data.
+
+Campo            Tipo          Descripcion
+receipt          File          Comprobante que desea cargar
+
+La metadata del archivo queda asociada a la entrega correspondiente.
+
 ## Validaciones de archivos
 
 El sistema contempla las siguientes validaciones:
@@ -523,7 +594,7 @@ El sistema contempla las siguientes validaciones:
 - Verificar que se haya enviado un archivo.
 - Verificar que el tipo de archivo esté permitido.
 - Controlar el tamaño máximo.
-- Verificar que el usuario o pedido exista.
+- Verificar que el usuario, pedido o entrega exista.
 - Validar el tipo de documento cuando corresponda.
 - Manejar los errores generados por Multer.
 
@@ -711,14 +782,6 @@ Cuando una solicitud supera ese límite, devuelve:
 - Código HTTP: 413 Payload Too Large.
 - Código de error: PAYLOAD_TOO_LARGE.
 
-Ejemplo:
-
-{
-        "status": "error",
-        "code": "PAYLOAD_TOO_LARGE",
-        "message": "El cuerpo de la solicitud supera el tamaño máximo permitido"
-}
-
 Ruta inexistente
 
 Las rutas que no existen utilizan el sistema centralizado de errores.
@@ -778,7 +841,7 @@ Los registros se guardan en archivos mediante Winston y Winston-Daily-Rotate-Fil
 
 ## Archivos de logs
 
-Los registros se guardan automáticamente en la carpeta logs/, ubicada en la raíz del proyecto.
+Los registros se guardan automáticamente en la carpeta: Logs/
 
 ## Endpoint de prueba del logger
 
@@ -973,6 +1036,9 @@ Las pruebas funcionales verifican:
 - **Carga de comprobantes:** carga exitosa, archivo obligatorio y pedido inexistente.
 - **Validaciones de Multer:** tipo de archivo no permitido, tamaño máximo y nombre de campo incorrecto.
 
+- **Nota:** los módulos Mocks y Logger están documentados en Swagger, pero sus rutas solamente se habilitan fuera del entorno de producción.
+
+
 ### Organización de las pruebas
 
 Las pruebas se encuentran dentro de la carpeta `tests/`, organizadas por módulo y recurso.
@@ -981,7 +1047,7 @@ La carpeta tests/users/ también contiene archivos de prueba utilizados para ver
 
 ### Resultado de las pruebas
 
-Actualmente, el proyecto cuenta con 43 pruebas funcionales aprobadas.
+Actualmente, el proyecto cuenta con 52 pruebas funcionales aprobadas.
 
 Las pruebas contemplan tanto casos exitosos como situaciones de error esperadas, verificando el comportamiento de los endpoints y el manejo centralizado de errores.
 
@@ -997,21 +1063,21 @@ Los entornos admitidos son:
 - test
 - production
 
-En producción se mantienen disponibles los endpoints principales de la API y el health check.
+En producción se mantienen disponibles los endpoints principales de la API, el health check y la documentación Swagger.
 
-Por razones de seguridad, las siguientes rutas se deshabilitan cuando NODE_ENV=production:
+Por razones de seguridad, las siguientes rutas no se registran cuando `NODE_ENV=production`:
 
 Ruta              Función
 
-/api/mocks    Generación de datos simulados y seed
+/api/mocks    Generación de datos simulados y carga de datos de prueba
 
 /api/logger     Pruebas de niveles de logging
 
-/api/docs          Documentación Swagger
+Cuando se intenta acceder a estas rutas en producción, la aplicación devuelve un error HTTP 404 con código `ROUTE_NOT_FOUND`.
 
-Cuando se intenta acceder a estas rutas en producción, la aplicación devuelve un error HTTP 404 con código ROUTE_NOT_FOUND.
+La documentación Swagger continúa disponible en `/api/docs`, incluso en producción. Esta documentación incluye los módulos Mocks y Logger, aunque sus endpoints no se encuentran habilitados en ese entorno.
 
-Los endpoints de usuarios, productos y pedidos permanecen disponibles.
+Los endpoints de usuarios, productos, pedidos y entregas permanecen disponibles.
 
 ## Docker
 
@@ -1022,68 +1088,88 @@ Requisitos previos
 - Docker Desktop o Docker Engine.
 - MongoDB accesible desde el contenedor.
 
-# Construir la imagen
+# Arquitectura de Docker Compose
 
-Desde la carpeta raíz del proyecto, ejecutar:
+El proyecto utiliza Docker Compose para ejecutar dos servicios:
 
-docker build -t shipnow-api .
+Servicio            Imagen                                          Funcion
+api                 Imagen construida desde el Dockerfile     Ejecutar la API ShipNow
+mongo               mongo: 7                                 Administrar la Base de datos
 
-Este comando construye una imagen llamada shipnow-api.
+La API se conecta a MongoDB mediante la red interna de Docker Compose.
 
-# Ejecutar el contenedor
+El servicio de la API depende de que MongoDB se encuentre saludable antes de iniciar.
 
-Si MongoDB se encuentra instalado y ejecutándose en la máquina Windows anfitriona, se puede utilizar host.docker.internal para permitir la conexión desde el contenedor.
+# Construir y Levantar los servicios
 
-Ejecutar:
+Desde la carpeta raíz del proyecto, ejecutar: docker compose up --build -d
 
-docker run -d \
-        --name shipnow-container \
-        -p 3000:3000 \
-        -e NODE_ENV=production \
-        -e PORT=3000 \
-        -e MONGODB_URI=mongodb://host.docker.internal:27017/shipnow \
-        -e LOG_LEVEL=info \
-        shipnow-api
+Este comando construye la imagen de la API y levanta los servicios en segundo plano.
 
-Las variables de entorno se proporcionan externamente al contenedor.
+# Verificar los contenedores
+
+Para comprobar el estado de los servicios: docker compose ps
+
+Los servicios deben aparecer en estado Up y con sus respectivos health checks saludables.
+
+# Comprobar el funcionamiento de la API
+
+Health Check:
+
+http://localhost:3000/health
+
+Documentación Swagger:
+
+http://localhost:3000/api/docs
+
+Productos:
+
+http://localhost:3000/api/products
+
+# Consultar los registros
+
+Para consultar los logs de la API: docker compose logs api
+
+Para seguir los registros en tiempo real: docker compose logs -f api
+
+# Acceder a los archivos del contenedor
+
+Para consultar los archivos de logs: docker compose exec api sh -c "ls -lah logs"
+
+Para consultar las carpetas de uploads: docker compose exec api sh -c "ls -lah uploads"
+
+Para verificar el usuario de ejecución: docker compose exec api whoami
+
+El resultado esperado es: node
 
 # Seguridad de la imagen
 
 El Dockerfile contempla las siguientes medidas:
 
 - Utiliza node:22-alpine como imagen base.
+- Implementa una construcción multi-stage.
 - Instala dependencias de producción mediante npm ci --omit=dev.
 - Ejecuta la aplicación con el usuario no privilegiado node.
 - Prepara las carpetas necesarias para archivos y logs.
 - Incorpora un HEALTHCHECK que consulta el endpoint /health.
 
-# Verificar el contenedor
+# Persistencia de datos
 
-Para comprobar que el contenedor se encuentra en ejecución: docker ps
+Docker Compose utiliza volúmenes para conservar los datos generados durante la ejecución:
 
-Para consultar los registros: docker logs shipnow-container
+- mongo_data: persistencia de la base de datos MongoDB.
+- uploads_data: persistencia de los archivos cargados.
+- logs_data: persistencia de los registros generados por Winston.
 
-Para verificar el usuario de ejecución: docker exec shipnow-container whoami
+Esto permite conservar la información aunque los contenedores sean detenidos o recreados.
 
-El resultado esperado es: node
+# Detener los servicios
 
-# Comprobar el funcionamiento de la API
+Para detener los contenedores: docker compose down
 
-Una vez iniciado el contenedor, consultar:
+Este comando elimina los contenedores y la red creada por Docker Compose, pero conserva los volúmenes.
 
-http://localhost:3000/health
-
-También se puede comprobar el acceso a los productos:
-
-http://localhost:3000/api/products
-
-# Detener el contenedor
-
-Para detener la aplicación: docker stop shipnow-container
-
-Para eliminar el contenedor detenido: docker rm shipnow-container
-
-La imagen permanece disponible aunque se elimine el contenedor.
+Para volver a iniciar los servicios: docker compose up -d
 
 # Archivos excluidos de Docker
 
@@ -1102,7 +1188,7 @@ El archivo .dockerignore evita incorporar a la imagen:
 
 Las variables de entorno se configuran al ejecutar el contenedor y no se incorporan a la imagen.
 
-Los archivos generados durante la ejecución del contenedor, como uploads y logs, no tienen persistencia configurada por defecto. Para conservarlos al recrear el contenedor, es necesario configurar volúmenes de Docker.
+Los archivos generados durante la ejecución del contenedor se conservan mediante los volúmenes de Docker Compose.
 
 # Seguridad y buenas prácticas
 
@@ -1116,6 +1202,13 @@ El proyecto contempla las siguientes medidas:
 - Límite de tamaño del cuerpo de las solicitudes JSON.
 - Límite de cantidad de registros generados mediante mocks.
 - Paginación para consultas de usuarios, productos y pedidos.
+- Deshabilitación de herramientas de desarrollo en producción.
+- Manejo centralizado de errores.
+- Separación de responsabilidades mediante arquitectura por capas.
+- Ejecución del contenedor con un usuario no privilegiado.
+- Health checks para verificar el estado de los servicios.
+- Persistencia de datos mediante volúmenes de Docker.
+
 
 ### Autor
 

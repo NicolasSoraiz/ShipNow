@@ -7,42 +7,50 @@ const options = {
             title: "ShipNow API",
             version: "1.0.0",
             description:
-                "API REST para la gestión de usuarios, productos, pedidos y entregas. Incluye generación de datos simulados, carga de datos de prueba y herramientas de validación."
+                "API REST para la gestión integral de ShipNow. Permite administrar usuarios, productos, pedidos y entregas, consultar el estado de los envíos, cargar archivos, generar datos simulados y verificar el funcionamiento del sistema."
         },
         servers: [
             {
                 url: "http://localhost:3000",
-                description: "Servidor local de desarrollo"
+                description: "Servidor local o Docker"
             }
         ],
         tags: [
             {
+                name: "Health",
+                description: "Verificación del estado de la API y de la conexión con MongoDB"
+            },
+            {
                 name: "Users",
-                description: "Gestión de usuarios"
+                description: "Gestión de usuarios y carga de documentación"
+            },
+            {
+                name: "Products",
+                description: "Gestión del catálogo de productos"
             },
             {
                 name: "Orders",
-                description: "Gestión de pedidos"
+                description: "Gestión de pedidos y comprobantes"
             },
             {
                 name: "Deliveries",
-                description: "Gestión de entregas"
+                description: "Gestión y seguimiento de entregas"
             },
             {
                 name: "Mocks",
-                description: "Generación y carga de datos de prueba"
+                description: "Generación y carga de datos simulados para pruebas"
             },
             {
                 name: "Logger",
                 description: "Herramientas de validación del sistema de logging"
-            },
-            {
-                name: "Products", 
-                description: "Gestion de productos"
-            },
+            }
         ]
     },
-    apis: ["./src/routes/*.js", "./src/config/swagger/**/*.js"]
+    apis: [
+        "./src/app.js",
+        "./src/routes/*.js",
+        "./src/config/swagger/**/*.js"
+    ]
 };
 
 const swaggerSpec = swaggerJsdoc(options);

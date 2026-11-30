@@ -29,14 +29,25 @@ class UserService {
     }
 
     async create(data) {
+        const role = data.role || ROLES.USER;
+
+        if (!Object.values(ROLES).includes(role)) {
+            const error = ERROR_DICTIONARY.INVALID_USER_ROLE;
+
+            throw new CustomError(
+                error.message,
+                "INVALID_USER_ROLE",
+                error.statusCode
+            );
+        }
+
         const userData = {
             ...data,
-            role: data.role || ROLES.USER
+            role
         };
 
         return userRepository.create(userData);
     }
-
 
     async addDocument(userId, file, documentType) {
         try {
@@ -89,7 +100,9 @@ class UserService {
                     await fs.unlink(file.path);
                 } catch (cleanupError) {
                     if (cleanupError.code !== "ENOENT") {
-                        throw cleanupError;
+                        logger.error(
+                            `[UPLOAD] Error al eliminar archivo temporal: ${cleanupError.message}`
+                        );
                     }
                 }
             }

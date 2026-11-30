@@ -25,12 +25,6 @@ const router = express.Router();
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 
-router.get("/test", (req, res, next) => {
-    try {
-        return loggerController.testLogs(req, res);
-    } catch (error) {
-        return next(error);
-    }
-});
+router.get("/test", loggerController.testLogs);
 
 module.exports = router;

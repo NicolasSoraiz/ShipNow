@@ -36,7 +36,8 @@ const deliverySchema = new mongoose.Schema(
         order: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Order",
-            required: true
+            required: true,
+            unique: true
         },
 
         driver: {
@@ -65,6 +66,16 @@ const deliverySchema = new mongoose.Schema(
         timestamps: true
     }
 );
+
+deliverySchema.pre("save", function () {
+    if (this.isModified("status")) {
+        if (this.status === DELIVERY_STATUS.DELIVERED) {
+            this.deliveredAt = this.deliveredAt || new Date();
+        } else {
+            this.deliveredAt = null;
+        }
+    }
+});
 
 const Delivery = mongoose.model("Delivery", deliverySchema);
 
